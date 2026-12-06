@@ -1,0 +1,8 @@
+{
+  "name": "elliptic-curve-viz",
+  "version": "1.0.0",
+  "description": "Interactive explainer: elliptic curve cryptography and its quantum vulnerability",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node test/ec.test.js && node test/ec256.test.js" }
+}
