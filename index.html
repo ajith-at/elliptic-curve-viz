@@ -19,6 +19,7 @@
     <a href="#classical">5 Classical</a>
     <a href="#shor">6 Shor</a>
     <a href="#pqc">7 Post-quantum</a>
+    <a href="#glossary">8 Terms</a>
   </nav>
 </header>
 
@@ -26,7 +27,7 @@
 <section class="hero">
   <p class="eyebrow">Interactive explainer</p>
   <h1>Easy one way, impossible the other.<br>Until quantum.</h1>
-  <p class="lead">Elliptic curve cryptography protects TLS, SSH, Signal, passkeys, code signing and most cryptocurrencies. It rests on one asymmetry: multiplying a point on a curve is quick, but undoing the multiplication is believed to be infeasible. A large enough quantum computer running Shor's algorithm removes that asymmetry completely. Play with a toy version, then see why the cliff is so sharp and what replaces it.</p>
+  <p class="lead">Elliptic curve cryptography protects TLS, SSH, Signal, passkeys, code signing and most cryptocurrencies. It rests on one asymmetry: multiplying a point on a curve is quick, but undoing the multiplication is believed to be infeasible. A large enough quantum computer running Shor's algorithm removes that asymmetry completely. Play with a toy version, then see why the cliff is so sharp and what replaces it. A <a href="#glossary">glossary of key terms</a> sits at the end.</p>
   <ul class="legend" aria-label="Colour key">
     <li><i class="dot g"></i> <b>G</b> base point (public)</li>
     <li><i class="dot k"></i> <b>k</b> private key (a number)</li>
@@ -279,6 +280,124 @@
     <div class="panel"><h3>Hybrid first</h3><p class="small">Deployments commonly pair a classical exchange (such as X25519) with ML-KEM, so the connection stays safe if either is later broken.</p></div>
     <div class="panel"><h3>Plan the migration</h3><p class="small">NIST's draft transition guidance (IR 8547, check the current status) proposes deprecating 112-bit-security RSA and ECC by 2030 and disallowing them by 2035. Start with an inventory of where you use elliptic curves.</p></div>
     <div class="panel"><h3>Not a silver bullet</h3><p class="small">New algorithms bring new implementation risks (side channels, bugs) and larger keys and signatures. Prefer vetted libraries and crypto-agility.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="glossary" class="block">
+  <h2><span class="num">8</span> Key terms explained</h2>
+  <p>A practical glossary of the systems on this page, how they connect, and where the quantum problem sits. Terms already demonstrated above are summarised and linked rather than repeated in full.</p>
+  <p class="term-tools"><button type="button" class="btn ghost sm" id="termsOpen">Expand all</button> <button type="button" class="btn ghost sm" id="termsClose">Collapse all</button></p>
+
+  <h3>Core building blocks</h3>
+  <div class="terms">
+    <details class="term" id="term-pubkey">
+      <summary>Public-key (asymmetric) cryptography</summary>
+      <p>Uses a key pair: a public key anyone can see and a private key kept secret. It enables two things classical symmetric crypto cannot do by itself — secure key exchange between strangers, and digital signatures. RSA, elliptic curves and Diffie-Hellman are all public-key systems. Symmetric algorithms (AES and the like) do the heavy lifting of encrypting bulk data once a shared secret exists.</p>
+    </details>
+    <details class="term" id="term-sym">
+      <summary>Symmetric cryptography</summary>
+      <p>Both parties use the same key (for example AES-256). It is fast, and quantum-resistant for practical purposes (only <a href="#term-grover">Grover's</a> quadratic speed-up applies). The vulnerability is not in AES itself — it is in how you securely get that shared key to the other party in the first place. That is the job of public-key key exchange.</p>
+    </details>
+    <details class="term" id="term-rsa">
+      <summary>RSA</summary>
+      <p>The original widely deployed public-key system (1977). Security rests on the difficulty of factoring large numbers. Used for both encryption and key transport, and for digital signatures. <a href="#term-shor">Shor's algorithm</a> breaks it in polynomial time on a large quantum computer. Still common in certificates and older systems, but being phased out. For how its key sizes compare with elliptic curves, see <a href="#classical">classical security</a>.</p>
+    </details>
+    <details class="term" id="term-ecc">
+      <summary>Elliptic curve cryptography (ECC)</summary>
+      <p>A family of public-key systems that operate on points on an elliptic curve over a finite field. Much smaller keys than RSA for equivalent classical security (256-bit ECC ≈ 3072-bit RSA). Security rests on the <strong>elliptic curve discrete logarithm problem (ECDLP)</strong>: given a public point <span class="math" aria-label="Q equals k times G"><var>Q</var> = <var>k</var>·<var>G</var></span>, find the scalar <var>k</var>. Shor's algorithm breaks this too. Used by Bitcoin, Ethereum, the XRP Ledger (default), TLS, SSH and others.</p>
+      <p class="see">See: <a href="#curve">the curve</a> · <a href="#multiply">scalar multiplication</a> · <a href="#ecdlp">ECDLP demo</a> · <a href="#scalePanel">256-bit scale</a></p>
+    </details>
+    <details class="term" id="term-ecdsa">
+      <summary>ECDSA <span class="aka">Elliptic Curve Digital Signature Algorithm</span></summary>
+      <p>The signature scheme built on ECC. Bitcoin, Ethereum and the XRP Ledger default to the secp256k1 curve (the XRP Ledger also supports Ed25519). TLS and web PKI typically use ECDSA on NIST P-256. The public key is exposed when you spend, which is why ancient P2PK Bitcoin outputs are especially sensitive.</p>
+    </details>
+    <details class="term" id="term-dh">
+      <summary>Diffie-Hellman (DH)</summary>
+      <p>A key-agreement protocol that lets two parties derive a shared secret over an insecure channel without ever sending the secret itself. Classic DH uses modular exponentiation. It is the conceptual ancestor of almost all modern key exchanges.</p>
+    </details>
+    <details class="term" id="term-ecdh">
+      <summary>ECDH / ECDHE <span class="aka">Elliptic Curve Diffie-Hellman / Ephemeral</span></summary>
+      <p>Diffie-Hellman performed using elliptic-curve point multiplication instead of modular exponentiation. ECDHE is the ephemeral version used in TLS 1.3 (a fresh key pair per session). This is the dominant key-exchange method on the internet today, and it is fully broken by Shor's algorithm.</p>
+      <p class="see">See: <a href="#multiply">how <span class="math"><var>k</var>·<var>G</var></span> is computed</a></p>
+    </details>
+  </div>
+
+  <h3>How they relate</h3>
+  <ul class="relate">
+    <li><a href="#term-rsa">RSA</a> and <a href="#term-ecc">ECC</a> are the two main families of public-key systems that have been used for decades. Both can do signatures and key transport or agreement.</li>
+    <li><a href="#term-dh">Diffie-Hellman</a> is the key-agreement <em>pattern</em>. <a href="#term-ecdh">ECDH</a> is that pattern implemented with elliptic curves.</li>
+    <li>In practice, a modern TLS handshake usually does ECDHE for key exchange plus an ECDSA (or RSA) certificate signature to authenticate the server. Once the shared secret exists, everything switches to AES.</li>
+    <li>Bitcoin, Ethereum and many other cryptocurrencies use ECDSA for transaction signatures and (historically) various address types derived from those keys. The XRP Ledger defaults to the same curve and signature scheme, also supports Ed25519, and has native key rotation.</li>
+  </ul>
+
+  <h3>The quantum break</h3>
+  <div class="terms">
+    <details class="term" id="term-shor" open>
+      <summary>Shor's algorithm (1994)</summary>
+      <p>A quantum algorithm that solves both integer factorisation (breaks RSA) and the discrete logarithm problem (breaks classical DH <em>and</em> all elliptic-curve schemes) in polynomial time. It is the reason the industry is migrating away from these systems. It does <em>not</em> meaningfully attack symmetric ciphers or hash functions.</p>
+      <p class="see">See: <a href="#shor">period finding, resource estimates and the cliff chart</a></p>
+    </details>
+    <details class="term" id="term-grover">
+      <summary>Grover's algorithm</summary>
+      <p>Gives a quadratic speed-up on unstructured search. It weakens AES-256 to roughly 128-bit security and SHA-256 to about 128-bit preimage resistance. The practical response is simply to use longer keys or outputs (AES-256 is already fine; move to SHA-384 or SHA-512 where needed). No fundamental redesign is required. Contrast this with Shor, which is a collapse, not a gentle step.</p>
+      <p class="see">See: <a href="#shor">Grover versus Shor on the cliff chart</a></p>
+    </details>
+  </div>
+
+  <h3>Post-quantum replacements</h3>
+  <div class="terms">
+    <details class="term" id="term-mlkem">
+      <summary>ML-KEM <span class="aka">Module-Lattice-based Key Encapsulation Mechanism, formerly Kyber, FIPS 203</span></summary>
+      <p>The NIST-standardised replacement for key exchange (ECDH and RSA key transport). It lets two parties establish a shared secret using lattice maths. This is what protects the session key in a post-quantum TLS handshake.</p>
+      <p class="see">See: <a href="#pqc">why lattices resist Shor, and key sizes</a></p>
+    </details>
+    <details class="term" id="term-mldsa">
+      <summary>ML-DSA <span class="aka">Module-Lattice-based Digital Signature Algorithm, formerly Dilithium, FIPS 204</span></summary>
+      <p>The NIST-standardised replacement for signatures (ECDSA and RSA signatures). Used for certificates, code signing, and authenticating the handshake.</p>
+      <p class="see">See: <a href="#pqc">the lattice demo and signature sizes</a></p>
+    </details>
+  </div>
+  <p>Together, <a href="#term-mlkem">ML-KEM</a> and <a href="#term-mldsa">ML-DSA</a> replace the two jobs the elliptic-curve layer currently performs: secrecy of the key exchange, and authenticity of the parties. Hybrid mode (classical and post-quantum side by side) is the current migration pattern, so that a break in either side does not compromise the system.</p>
+
+  <h3>Summary relationship map</h3>
+  <p>Two jobs, two columns. Everything in the classical row is broken by Shor. The post-quantum row is the current NIST-standardised path.</p>
+  <div class="relmap" role="img" aria-label="Relationship map. Key exchange column: classical Diffie-Hellman leading to ECDH and ECDHE, and RSA key transport, all broken by Shor; post-quantum replacement ML-KEM, NIST standardised. Signatures column: RSA signatures and ECDSA, broken by Shor; post-quantum replacement ML-DSA, NIST standardised. AES and hashing sit outside and are only mildly affected by Grover.">
+    <div class="rel-cols">
+      <div class="rel-col">
+        <h4>Key exchange / agreement</h4>
+        <div class="rel-band classical">
+          <p class="rel-tag broken">Broken by Shor</p>
+          <ul>
+            <li>Classical DH <span class="arrow" aria-hidden="true">→</span> <a href="#term-ecdh">ECDH / ECDHE</a></li>
+            <li><a href="#term-rsa">RSA</a> key transport</li>
+          </ul>
+        </div>
+        <div class="rel-band pq">
+          <p class="rel-tag ok">NIST standardised</p>
+          <ul>
+            <li><a href="#term-mlkem">ML-KEM</a> <span class="muted">(lattice)</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="rel-col">
+        <h4>Digital signatures</h4>
+        <div class="rel-band classical">
+          <p class="rel-tag broken">Broken by Shor</p>
+          <ul>
+            <li><a href="#term-rsa">RSA</a> signatures</li>
+            <li><a href="#term-ecdsa">ECDSA</a></li>
+          </ul>
+        </div>
+        <div class="rel-band pq">
+          <p class="rel-tag ok">NIST standardised</p>
+          <ul>
+            <li><a href="#term-mldsa">ML-DSA</a> <span class="muted">(lattice)</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="rel-aside">AES and hashing sit <em>outside</em> this diagram. They are only mildly affected by <a href="#term-grover">Grover</a> — longer keys or outputs are enough. No redesign of the algorithms themselves is required.</p>
   </div>
 </section>
 </main>

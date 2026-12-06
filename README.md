@@ -13,6 +13,7 @@ An interactive, self-contained explainer of elliptic curve cryptography (ECC) an
 5. **Classical security:** Pollard's rho (~2¹²⁸ for a 256-bit curve), NIST SP 800-57 equivalence with RSA-3072, and an intuitive time scale.
 6. **Shor's algorithm:** period finding visualised, published resource estimates (labelled as estimates), the "cliff" chart, Grover vs Shor, and harvest-now-decrypt-later.
 7. **Post-quantum contrast:** ML-KEM and ML-DSA (lattice-based), a 2-D good-basis versus bad-basis demo, and a key and signature size comparison.
+8. **Key terms explained:** a glossary of the core systems, how they relate, the quantum break, the post-quantum replacements, and a summary relationship map.
 
 ## Run it locally
 
