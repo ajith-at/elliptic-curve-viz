@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elliptic curves and the quantum cliff</title>
+<meta name="description" content="An interactive explainer of elliptic curve cryptography, why Shor's algorithm breaks it, and why lattice-based post-quantum cryptography does not fall the same way.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top">EC<span>/</span>Quantum</a>
+  <nav aria-label="Sections">
+    <a href="#curve">1 Curve</a>
+    <a href="#addition">2 Addition</a>
+    <a href="#multiply">3 Multiply</a>
+    <a href="#ecdlp">4 ECDLP</a>
+    <a href="#classical">5 Classical</a>
+    <a href="#shor">6 Shor</a>
+    <a href="#pqc">7 Post-quantum</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <p class="eyebrow">Interactive explainer</p>
+  <h1>Easy one way, impossible the other.<br>Until quantum.</h1>
+  <p class="lead">Elliptic curve cryptography protects TLS, SSH, Signal, passkeys, code signing and most cryptocurrencies. It rests on one asymmetry: multiplying a point on a curve is quick, but undoing the multiplication is believed to be infeasible. A large enough quantum computer running Shor's algorithm removes that asymmetry completely. Play with a toy version, then see why the cliff is so sharp and what replaces it.</p>
+  <ul class="legend" aria-label="Colour key">
+    <li><i class="dot g"></i> <b>G</b> base point (public)</li>
+    <li><i class="dot k"></i> <b>k</b> private key (a number)</li>
+    <li><i class="dot q"></i> <b>Q = kG</b> public key</li>
+    <li><i class="dot r"></i> working value</li>
+  </ul>
+  <p class="note">Everything here runs in your browser. No data leaves the page. The toy curves are for learning only. Never use them, or this code, for real keys.</p>
+</section>
+
+<!-- 1 -->
+<section id="curve" class="block">
+  <h2><span class="num">1</span> The curve over a small prime field</h2>
+  <p>An elliptic curve is the set of points <code>(x, y)</code> satisfying <code>y² = x³ + ax + b</code>. Over the real numbers it is a smooth curve. Cryptography uses the same equation over a <em>finite field</em>: all arithmetic is done modulo a prime <code>p</code>, so the points become a scatter on a <code>p × p</code> grid. The scatter looks random, yet the addition rules still work perfectly.</p>
+  <div class="panel controls" id="curveControls">
+    <label>Preset
+      <select id="preset"></select>
+    </label>
+    <label>a <input id="inA" type="number" step="1" inputmode="numeric"></label>
+    <label>b <input id="inB" type="number" step="1" inputmode="numeric"></label>
+    <label>p (prime) <input id="inP" type="number" step="1" inputmode="numeric"></label>
+    <button id="applyCurve" class="btn">Use this curve</button>
+    <button id="randomG" class="btn ghost">Pick another G</button>
+  </div>
+  <p id="curveMsg" class="msg" role="status"></p>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="gridCanvas" class="sq" role="img" aria-label="Points of the curve over the finite field"></canvas>
+      <figcaption>Finite field: every dot is a solution modulo <span class="pv">p</span>. Click a dot to make it the base point <b class="c-g">G</b>.</figcaption>
+    </figure>
+    <figure class="panel">
+      <canvas id="realCanvas" class="sq" role="img" aria-label="The same equation over the real numbers"></canvas>
+      <figcaption>Real numbers: the same equation, drawn as a smooth curve, for intuition only.</figcaption>
+    </figure>
+  </div>
+  <div class="stats" id="curveStats"></div>
+
+  <details class="panel scale" id="scalePanel">
+    <summary>Toggle: what does this look like at real-world scale (256-bit)?</summary>
+    <p>Real deployments use curves such as <b>NIST P-256</b> or <b>secp256k1</b> where <code>p</code> is a 256-bit prime, about 78 decimal digits. The number of points on the curve is also about <code>2²⁵⁶</code> (roughly 10<sup>77</sup>). You cannot plot that grid, list its points or search it.</p>
+    <div class="controls">
+      <label>Curve
+        <select id="bigCurve"></select>
+      </label>
+      <button id="bigRun" class="btn">Generate a random private key and compute kG</button>
+    </div>
+    <pre class="mono big" id="bigOut" aria-live="polite"></pre>
+    <p class="small">This is real elliptic curve maths, done live with 256-bit integers: about 256 doublings and ~128 additions. It takes a few milliseconds. Toy implementation: not constant-time, so never use it for real keys.</p>
+  </details>
+</section>
+
+<!-- 2 -->
+<section id="addition" class="block">
+  <h2><span class="num">2</span> Point addition: the chord and tangent rule</h2>
+  <p>To add <code>P + Q</code>, draw the line through both points. It hits the curve at a third point; reflect that point across the x-axis and you have <code>R = P + Q</code>. To double a point (<code>P + P</code>) use the tangent line. If the line is vertical the answer is the <em>point at infinity</em> <code>O</code>, which acts as zero. Over a finite field, the "line" is the same equation worked out modulo <code>p</code>, and division means multiplying by a modular inverse.</p>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="realAddCanvas" class="sq" role="img" aria-label="Geometric point addition on the real curve"></canvas>
+      <figcaption>Real curve: click the curve to place <b>P</b>, then <b>Q</b>, alternately.
+        <button id="realDouble" class="btn small">Make Q = P (tangent)</button></figcaption>
+      <pre class="mono" id="realAddOut"></pre>
+    </figure>
+    <figure class="panel">
+      <canvas id="addCanvas" class="sq" role="img" aria-label="Point addition over the finite field"></canvas>
+      <figcaption>Finite field: click dots to choose <b>P</b> then <b>Q</b>. The faint dots are the modular "line" through them.
+        <span class="btnrow"><button id="addDouble" class="btn small">Q = P</button><button id="addNeg" class="btn small">Q = −P</button><button id="addRandom" class="btn small">Random</button></span></figcaption>
+      <pre class="mono" id="addOut"></pre>
+    </figure>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="multiply" class="block">
+  <h2><span class="num">3</span> Scalar multiplication: double-and-add</h2>
+  <p>Your <b class="c-k">private key</b> is a whole number <code>k</code>. Your <b class="c-q">public key</b> is <code>Q = kG</code>: the base point <code>G</code> added to itself <code>k</code> times. Adding one at a time would take <code>k</code> steps, hopeless when <code>k</code> is 2²⁵⁶. Double-and-add reads the bits of <code>k</code> from the top: <em>always double</em>, and <em>add G when the bit is 1</em>. That is only about log₂(k) steps.</p>
+  <div class="panel controls">
+    <label>Private key k <input id="kInput" type="number" min="1" step="1" inputmode="numeric"></label>
+    <button id="kRandom" class="btn ghost">Random k</button>
+    <span class="grow"></span>
+    <button id="mReset" class="btn ghost" aria-label="Reset">⏮</button>
+    <button id="mPrev" class="btn ghost" aria-label="Previous step">◀</button>
+    <button id="mPlay" class="btn" aria-label="Play">▶ Play</button>
+    <button id="mNext" class="btn ghost" aria-label="Next step">▶|</button>
+    <label class="inline">Speed <input id="mSpeed" type="range" min="1" max="10" value="4"></label>
+  </div>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="mulCanvas" class="sq" role="img" aria-label="Double-and-add animation on the grid"></canvas>
+      <figcaption>Amber <b class="c-g">G</b>, green running total <b class="c-r">R</b>, and cyan <b class="c-q">Q = kG</b> once finished. Faint green dots are earlier values of R.</figcaption>
+    </figure>
+    <div class="panel">
+      <p class="small">Binary of <b class="c-k">k</b> (top bit first):</p>
+      <div id="bitChips" class="chips" aria-label="Bits of k"></div>
+      <div id="mulStatus" class="status" aria-live="polite"></div>
+      <div class="counter" id="mulCounter"></div>
+      <div class="tablewrap"><table class="steps" id="stepTable"><thead><tr><th>#</th><th>Bit</th><th>Operation</th><th>R after</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="ecdlp" class="block">
+  <h2><span class="num">4</span> The discrete logarithm problem: easy forward, hard reverse</h2>
+  <p>An attacker sees <code>G</code> and <code>Q</code> but not <code>k</code>. Recovering <code>k</code> is the <strong>elliptic curve discrete logarithm problem (ECDLP)</strong>. On our tiny field you can simply try <code>1G, 2G, 3G…</code> until you hit <code>Q</code>. Each extra bit in the field roughly doubles that work, but only adds one doubling to the legitimate user's work.</p>
+  <div class="panel controls">
+    <button id="bfStart" class="btn">Run brute-force attack</button>
+    <button id="bfStep" class="btn ghost">Step ×1</button>
+    <button id="bfFinish" class="btn ghost">Skip to the end</button>
+    <button id="bfReset" class="btn ghost">Reset</button>
+    <label class="inline"><input id="bfReveal" type="checkbox"> Reveal secret k</label>
+  </div>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="bfCanvas" class="sq" role="img" aria-label="Brute-force search on the grid"></canvas>
+      <figcaption>Attacker adds <b class="c-g">G</b> repeatedly. Target: <b class="c-q">Q</b>.</figcaption>
+    </figure>
+    <div class="panel">
+      <div class="race">
+        <div class="racerow"><span>Owner (double-and-add)</span><div class="bar"><i id="barFwd" class="fwd"></i></div><b id="numFwd">0</b></div>
+        <div class="racerow"><span>Attacker (brute force)</span><div class="bar"><i id="barRev" class="rev"></i></div><b id="numRev">0</b></div>
+      </div>
+      <div id="bfStatus" class="status" aria-live="polite"></div>
+      <h3>How the gap grows</h3>
+      <p class="small">Group operations for a curve with an <i>n</i>-bit group order. Forward ≈ 1.5<i>n</i> (n doublings plus about n/2 additions). Best known classical reverse (Pollard's rho) ≈ 2<sup><i>n</i>/2</sup>. Bars are on a logarithmic scale.</p>
+      <div id="gapTable"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="classical" class="block">
+  <h2><span class="num">5</span> Why classical computers can't break it</h2>
+  <p>The best known classical attacks on a well-chosen curve are generic: <strong>Pollard's rho</strong> needs about <code>√n</code> group operations for a group of order <code>n</code>. For a 256-bit curve that is about <code>2¹²⁸</code> operations. That is why a 256-bit elliptic curve is rated at "128 bits of security" and is comparable to a <strong>3072-bit RSA</strong> key (NIST SP 800-57 Part 1). Elliptic curves get there with far smaller keys.</p>
+  <div class="two">
+    <div class="panel">
+      <h3>Strength comparison (NIST SP 800-57 Pt 1)</h3>
+      <label>ECC key size
+        <select id="eccSize"></select>
+      </label>
+      <div id="eqOut" class="eq"></div>
+    </div>
+    <div class="panel">
+      <h3>How long is 2<sup>128</sup>?</h3>
+      <label>Attacker speed
+        <select id="speedSel"></select>
+      </label>
+      <div id="timeOut" class="eq"></div>
+      <p class="small">Illustrative: assumes one group operation per "operation". A real elliptic curve step costs many machine instructions, so this flatters the attacker. Even so, brute force is out of reach.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section id="shor" class="block">
+  <h2><span class="num">6</span> Shor's algorithm: the cliff</h2>
+  <p>Classical attacks erode security gradually: faster hardware shaves off a bit here and there. Shor's algorithm (1994) is different. It exploits the fact that multiples of <code>G</code> repeat with a hidden period, and a quantum computer can find periods using the <strong>quantum Fourier transform</strong>. The exponential search becomes polynomial: roughly <code>O(n³)</code> gates for an <i>n</i>-bit curve. Once a machine is big and reliable enough, security does not slip. It collapses.</p>
+
+  <h3>Step A: hidden periodic structure</h3>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="periodCanvas" class="wide" role="img" aria-label="Periodic sequence of kG and its Fourier spectrum"></canvas>
+      <figcaption>Top: the x-coordinate of <code>jG</code> for <code>j = 0, 1, 2…</code> repeats every <b id="ordN">n</b> steps. Bottom: its Fourier spectrum has sharp spikes that reveal the period. A classical computer has to sample many values to see this. A quantum computer evaluates the function on a superposition of all inputs and reads the spikes out directly.</figcaption>
+    </figure>
+    <figure class="panel">
+      <canvas id="stripeCanvas" class="sq" role="img" aria-label="Two-dimensional stripe pattern hiding k"></canvas>
+      <figcaption>For the real attack the function is <code>f(a, b) = aG + bQ</code>. Because <code>Q = kG</code>, colour depends on <code>(a + b·k) mod n</code>, giving diagonal stripes whose slope <em>is</em> the secret <b class="c-k">k</b> (currently <b id="stripeK">k</b>). The quantum Fourier transform exposes this slope. We drew it classically, using the secret, which is exactly what an attacker does not have.</figcaption>
+    </figure>
+  </div>
+
+  <h3>Step B: what it would take (published estimates)</h3>
+  <div class="panel">
+    <label>Curve size <select id="shorBits"></select></label>
+    <div id="shorOut" class="eq"></div>
+    <p class="small">Logical-qubit and gate counts follow Roetteler, Naehrig, Svore and Lauter (2017), <i>Quantum resource estimates for computing elliptic curve discrete logarithms</i>: about 9<i>n</i> + 2⌈log₂ <i>n</i>⌉ + 10 logical qubits and at most 448<i>n</i>³log₂<i>n</i> + 4090<i>n</i>³ Toffoli gates. These are <strong>estimates, not measurements</strong>, and later work has refined them. <em>Logical</em> qubits are error-corrected; each needs many physical qubits, and the physical count, run time and error rates are the real engineering hurdles. Nobody can say when, or whether, such a machine will exist.</p>
+  </div>
+
+  <h3>Step C: the cliff</h3>
+  <p>Slide the quantum computer's size (fault-tolerant logical qubits). Notice that the elliptic curve and RSA lines stay flat and then drop straight to roughly zero. Symmetric keys only lose half their bits to Grover's algorithm, which is a gentle step, not a collapse.</p>
+  <div class="panel">
+    <canvas id="cliffCanvas" class="chart" role="img" aria-label="Security bits versus quantum computer size"></canvas>
+    <div class="controls">
+      <label class="grow">Quantum computer size: <b id="cliffVal"></b>
+        <input id="cliffSlider" type="range" min="0" max="1000" value="120">
+      </label>
+    </div>
+    <div id="cliffReadout" class="readout"></div>
+    <p class="small">Thresholds are illustrative. ECC-256 uses the ~2,330 figure above. RSA-3072 uses 2<i>n</i> + 3 ≈ 6,147 qubits (Beauregard 2003 circuit; other circuits differ). The Grover line is drawn at the same threshold for comparison only: Grover's search parallelises poorly, so in practice AES-128 and AES-256 are widely regarded as safe,. The dashed grey line is a schematic of gradual classical erosion, not data.</p>
+  </div>
+
+  <div class="three">
+    <div class="panel">
+      <h3>Grover vs Shor</h3>
+      <p class="small"><b>Grover</b> speeds up unstructured search quadratically: a <i>k</i>-bit symmetric key drops to roughly <i>k</i>/2 bits. Doubling the key length (AES-256) fixes it. <b>Shor</b> exploits algebraic structure to get an exponential speed-up. Doubling the curve size does not help, because the attack is polynomial.</p>
+    </div>
+    <div class="panel">
+      <h3>Harvest now, decrypt later</h3>
+      <div class="flow">
+        <span>Today: capture encrypted traffic</span><i>→</i><span>Store it cheaply</span><i>→</i><span>Future: break the key exchange, read everything</span>
+      </div>
+      <p class="small">Anything that must stay secret for many years and is protected by elliptic curve key exchange (ECDH) is exposed even before a quantum computer exists. Signatures (ECDSA, EdDSA) can't be attacked retrospectively in the same way, but long-lived roots of trust, firmware and certificates still need migrating.</p>
+    </div>
+    <div class="panel">
+      <h3>What is and isn't affected</h3>
+      <ul class="small tight">
+        <li><b>Broken by Shor:</b> RSA, Diffie-Hellman, ECDH, ECDSA, EdDSA, X25519.</li>
+        <li><b>Weakened by Grover (double the key):</b> AES, SHA-2/3 preimages.</li>
+        <li><b>Not known to be affected:</b> lattice, hash-based and code-based schemes (next section).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="pqc" class="block">
+  <h2><span class="num">7</span> What replaces it: lattices</h2>
+  <p>NIST finalised its first post-quantum standards in August 2024: <strong>ML-KEM</strong> (Kyber, FIPS 203) for key establishment, <strong>ML-DSA</strong> (Dilithium, FIPS 204) for signatures, and <strong>SLH-DSA</strong> (SPHINCS+, FIPS 205), a hash-based signature. ML-KEM and ML-DSA are built on <em>structured lattice</em> problems (Module-LWE and Module-SIS).</p>
+  <h3>Why Shor stops working</h3>
+  <div class="two">
+    <div class="panel">
+      <h4>Abelian groups (RSA, Diffie-Hellman, elliptic curves)</h4>
+      <p class="small">Order doesn't matter: <code>aG + bG = bG + aG</code>. That commutativity gives the function a clean hidden periodic structure, which is what the quantum Fourier transform finds. In the jargon, it is a <em>hidden subgroup problem over an abelian group</em>, which quantum computers solve efficiently.</p>
+    </div>
+    <div class="panel">
+      <h4>Lattices with noise (ML-KEM, ML-DSA)</h4>
+      <p class="small">Security rests on finding a lattice point close to a noisy target, or a short vector, in hundreds of dimensions. The best known way to cast this as a hidden subgroup problem is over a <em>non-abelian</em> (dihedral) group, where no efficient quantum algorithm is known. Note the honest caveat: "none known" is not "proven impossible". Cryptographers have studied this for decades, and the standards come with conservative parameters.</p>
+    </div>
+  </div>
+
+  <h3>A two-dimensional picture</h3>
+  <p>A lattice is a regular grid of points generated by <em>basis vectors</em>. The same lattice can be described by a <span class="c-good">good basis</span> (short, nearly perpendicular) or a <span class="c-bad">bad basis</span> (long, nearly parallel). Given a noisy target, the good basis lets you round straight to the nearest lattice point. The bad basis, describing exactly the same lattice, sends you to the wrong place. In real schemes the private key is the "good" description and the public key is the "bad" one. With hundreds of dimensions, the bad-basis problem has no known efficient quantum or classical solution.</p>
+  <div class="two">
+    <figure class="panel">
+      <canvas id="latCanvas" class="sq" role="img" aria-label="Two-dimensional lattice with a noisy target"></canvas>
+      <figcaption>Drag the white target. The hidden true point is the amber ring. Using the same rounding method, compare the two bases.</figcaption>
+    </figure>
+    <div class="panel">
+      <div class="controls">
+        <label class="grow">Noise <input id="latNoise" type="range" min="0" max="100" value="30"></label>
+        <button id="latNew" class="btn">New challenge</button>
+      </div>
+      <label class="inline"><input id="latBad" type="checkbox" checked> Show bad basis vectors</label>
+      <div id="latOut" class="latout"></div>
+      <p class="small">Method: express the target in the basis, round each coordinate to a whole number, and convert back (Babai's rounding). Too much noise defeats even the good basis, which is why real schemes tune the noise carefully.</p>
+    </div>
+  </div>
+
+  <h3>The trade-off: size</h3>
+  <p>Post-quantum schemes cost bandwidth. Sizes in bytes from the FIPS 203 and 204 parameter sets (ECDSA and X25519 for comparison; raw encodings).</p>
+  <div class="panel"><div id="sizeTable"></div></div>
+  <div class="three">
+    <div class="panel"><h3>Hybrid first</h3><p class="small">Deployments commonly pair a classical exchange (such as X25519) with ML-KEM, so the connection stays safe if either is later broken.</p></div>
+    <div class="panel"><h3>Plan the migration</h3><p class="small">NIST's draft transition guidance (IR 8547, check the current status) proposes deprecating 112-bit-security RSA and ECC by 2030 and disallowing them by 2035. Start with an inventory of where you use elliptic curves.</p></div>
+    <div class="panel"><h3>Not a silver bullet</h3><p class="small">New algorithms bring new implementation risks (side channels, bugs) and larger keys and signatures. Prefer vetted libraries and crypto-agility.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <h2>Sources and caveats</h2>
+  <ul class="small tight">
+    <li>NIST SP 800-57 Part 1 Rev. 5: comparable strengths of RSA and elliptic curves.</li>
+    <li>NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), August 2024.</li>
+    <li>P. Shor (1994/1997), <i>Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer</i>.</li>
+    <li>M. Roetteler, M. Naehrig, K. Svore, K. Lauter (2017), <i>Quantum resource estimates for computing elliptic curve discrete logarithms</i>, arXiv:1706.06752.</li>
+    <li>S. Beauregard (2003), <i>Circuit for Shor's algorithm using 2n+3 qubits</i>.</li>
+    <li>This page simplifies. Toy parameters, schematic charts and illustrative thresholds are labelled as such. Cryptography decisions should follow current NIST and national guidance.</li>
+  </ul>
+  <p class="small">MIT licence. Self-contained: no external requests, trackers or libraries.</p>
+</footer>
+
+<script src="js/ec.js"></script>
+<script src="js/ec256.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/curve.js"></script>
+<script src="js/dlog.js"></script>
+<script src="js/security.js"></script>
+<script src="js/lattice.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
