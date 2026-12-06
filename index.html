@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Elliptic curves and the quantum cliff</title>
 <meta name="description" content="An interactive explainer of elliptic curve cryptography, why Shor's algorithm breaks it, and why lattice-based post-quantum cryptography does not fall the same way.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230b1020%27/%3E%3Cpath d=%27M4 24 C12 4 12 4 16 16 S24 28 28 8%27 stroke=%27%237c8cff%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -79,18 +80,18 @@
 <!-- 2 -->
 <section id="addition" class="block">
   <h2><span class="num">2</span> Point addition: the chord and tangent rule</h2>
-  <p>To add <code>P + Q</code>, draw the line through both points. It hits the curve at a third point; reflect that point across the x-axis and you have <code>R = P + Q</code>. To double a point (<code>P + P</code>) use the tangent line. If the line is vertical the answer is the <em>point at infinity</em> <code>O</code>, which acts as zero. Over a finite field, the "line" is the same equation worked out modulo <code>p</code>, and division means multiplying by a modular inverse.</p>
+  <p>To add <code>A + B</code>, draw the line through both points. It hits the curve at a third point; reflect that point across the x-axis and you have <code>R = A + B</code>. To double a point (<code>A + A</code>) use the tangent line. If the line is vertical the answer is the <em>point at infinity</em> <code>O</code>, which acts as zero. Over a finite field, the "line" is the same equation worked out modulo <code>p</code>, and division means multiplying by a modular inverse.</p>
   <div class="two">
     <figure class="panel">
       <canvas id="realAddCanvas" class="sq" role="img" aria-label="Geometric point addition on the real curve"></canvas>
-      <figcaption>Real curve: click the curve to place <b>P</b>, then <b>Q</b>, alternately.
-        <button id="realDouble" class="btn small">Make Q = P (tangent)</button></figcaption>
+      <figcaption>Real curve: click the curve to place <b>A</b>, then <b>B</b>, alternately.
+        <button id="realDouble" class="btn sm">Make B = A (tangent)</button></figcaption>
       <pre class="mono" id="realAddOut"></pre>
     </figure>
     <figure class="panel">
       <canvas id="addCanvas" class="sq" role="img" aria-label="Point addition over the finite field"></canvas>
-      <figcaption>Finite field: click dots to choose <b>P</b> then <b>Q</b>. The faint dots are the modular "line" through them.
-        <span class="btnrow"><button id="addDouble" class="btn small">Q = P</button><button id="addNeg" class="btn small">Q = −P</button><button id="addRandom" class="btn small">Random</button></span></figcaption>
+      <figcaption>Finite field: click dots to choose <b>A</b> then <b>B</b>. The faint dots are the modular "line" through them.
+        <span class="btnrow"><button id="addDouble" class="btn sm">B = A</button><button id="addNeg" class="btn sm">B = −A</button><button id="addRandom" class="btn sm">Random</button></span></figcaption>
       <pre class="mono" id="addOut"></pre>
     </figure>
   </div>
@@ -167,7 +168,7 @@
       <div id="eqOut" class="eq"></div>
     </div>
     <div class="panel">
-      <h3>How long is 2<sup>128</sup>?</h3>
+      <h3 id="timeHead">How long is 2<sup>128</sup> operations?</h3>
       <label>Attacker speed
         <select id="speedSel"></select>
       </label>
